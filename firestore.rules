@@ -1,0 +1,50 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Helper to check if user is admin
+    function isAdmin() {
+      return request.auth != null && 
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // Helper to check if request is for the user themselves
+    function isUserSelf(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    // 1. Users Collection (Profiles & Fee Logs)
+    match /users/{uid} {
+      // Students can only read their own profile, ADMIN can read all
+      allow read: if request.auth != null && (isAdmin() || isUserSelf(uid));
+      // Only ADMIN can modify profiles or change fee status (Paid/Pending)
+      allow write: if isAdmin();
+    }
+
+    // 2. Attendance Collection (Daily Roll Call)
+    match /attendance/{date} {
+      // Any verified user can read attendance records (students read their own inside records map, ADMIN reads all)
+      allow read: if request.auth != null;
+      // Only ADMIN can record daily attendance
+      allow write: if isAdmin();
+    }
+
+    // 3. Notifications Collection (One-to-Many broadcasts)
+    match /notifications/{notification_id} {
+      // All broadcast notifications are publicly readable by active users
+      allow read: if request.auth != null;
+      // Only ADMIN can publish or edit notifications
+      allow write: if isAdmin();
+    }
+
+    // 4. Replies Collection (Private communications from student to admin)
+    match /replies/{reply_id} {
+      // ADMIN can read all replies. Students can only read replies they authored
+      allow read: if request.auth != null && (isAdmin() || resource.data.student_uid == request.auth.uid);
+      // Students are allowed to submit replies under their own UID. ADMIN can also reply.
+      allow create: if request.auth != null && (isAdmin() || request.resource.data.student_uid == request.auth.uid);
+      // Only ADMIN can delete or edit reply states
+      allow update, delete: if isAdmin();
+    }
+  }
+}

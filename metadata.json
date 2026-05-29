@@ -1,0 +1,6 @@
+{
+  "name": "Dhrona Dance",
+  "description": "Premium Local & Cloud-Ready management system for the Dhrona Institute of Dance. Supports admin roll call, private notification loops, monthly invoice runs, UPI payment codes, and secure student locks.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
